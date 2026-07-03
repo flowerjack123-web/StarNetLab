@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starnet.local/schemas/state-envelope.schema.json",
+  "title": "Portable AMF/SMF state envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "context_key", "nf_type", "revision", "owner_instance", "lease_epoch", "updated_at", "payload"],
+  "properties": {
+    "schema_version": {"type": "integer", "minimum": 1},
+    "context_key": {"type": "string", "pattern": "^[A-Za-z0-9_.:/-]{1,256}$"},
+    "nf_type": {"enum": ["amf", "smf"]},
+    "revision": {"type": "integer", "minimum": 0},
+    "owner_instance": {"type": "string", "minLength": 1, "maxLength": 128},
+    "lease_epoch": {"type": "integer", "minimum": 0},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "payload": {"$ref": "#/$defs/payload"}
+  },
+  "$defs": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Portable state only; native pointers, sockets, callbacks, process addresses, and implicit timers are forbidden.",
+      "properties": {
+        "subscriber": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "supi_ref": {"type": "string", "minLength": 1},
+            "guti": {"type": "string", "minLength": 1},
+            "registration_state": {"type": "string", "minLength": 1}
+          }
+        },
+        "nas_security": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "integrity_algorithm": {"type": "integer", "minimum": 0},
+            "ciphering_algorithm": {"type": "integer", "minimum": 0},
+            "uplink_count": {"type": "integer", "minimum": 0},
+            "downlink_count": {"type": "integer", "minimum": 0},
+            "protected_key_material": {"type": "string", "contentEncoding": "base64"}
+          }
+        },
+        "mobility": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "tai": {"type": "string"}, "serving_cell": {"type": "string"},
+            "slices": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+          }
+        },
+        "pdu_sessions": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["pdu_session_id", "dnn", "ue_ip", "upf"],
+            "properties": {
+              "pdu_session_id": {"type": "integer", "minimum": 1, "maximum": 255},
+              "dnn": {"type": "string", "minLength": 1},
+              "ue_ip": {"type": "string", "oneOf": [{"format": "ipv4"}, {"format": "ipv6"}]},
+              "upf": {"type": "string", "minLength": 1},
+              "pfcp_seid": {"type": "string", "pattern": "^[0-9]+$"},
+              "teids": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 4294967295}},
+              "qos_flows": {
+                "type": "array", "items": {
+                  "type": "object", "additionalProperties": false, "required": ["qfi"],
+                  "properties": {"qfi": {"type": "integer", "minimum": 0, "maximum": 63}, "five_qi": {"type": "integer", "minimum": 0}}
+                }
+              }
+            }
+          }
+        },
+        "timers_remaining_ms": {
+          "type": "object", "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      }
+    }
+  }
+}

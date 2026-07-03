@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starnet.local/schemas/scenario.schema.json",
+  "title": "StarNet experiment scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "metadata", "seed", "clock", "nodes", "links", "deployment", "timeline", "metrics", "assertions"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "metadata": {
+      "type": "object", "additionalProperties": false, "required": ["name"],
+      "properties": {
+        "name": {"$ref": "#/$defs/id"}, "description": {"type": "string"},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "clock": {
+      "type": "object", "additionalProperties": false, "required": ["duration_s", "tick_s"],
+      "properties": {
+        "start_time": {"type": "string", "format": "date-time"},
+        "duration_s": {"type": "number", "exclusiveMinimum": 0},
+        "tick_s": {"type": "number", "exclusiveMinimum": 0},
+        "realtime_factor": {"type": "number", "exclusiveMinimum": 0, "default": 1}
+      }
+    },
+    "nodes": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/node"}},
+    "links": {"type": "array", "items": {"$ref": "#/$defs/link"}},
+    "trajectories": {"type": "array", "items": {"$ref": "#/$defs/trajectory"}, "default": []},
+    "workloads": {"type": "array", "items": {"$ref": "#/$defs/workload"}, "default": []},
+    "deployment": {
+      "type": "object", "additionalProperties": false, "required": ["policy", "stable_upf"],
+      "properties": {
+        "policy": {"enum": ["ground-only", "cost-sensitive", "performance-sensitive"]},
+        "stable_upf": {"const": true},
+        "placements": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "timeline": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "metrics": {
+      "type": "object", "additionalProperties": false, "required": ["enabled"],
+      "properties": {
+        "enabled": {"type": "array", "uniqueItems": true, "items": {"enum": ["handover_latency", "service_request_latency", "session_establishment_latency", "success_rate", "byte_hops", "state_fetch_time", "migration_recovery_time", "rtt_ms", "route_convergence_time", "recovery_time"]}},
+        "prometheus": {"type": "boolean", "default": true},
+        "sample_interval_s": {"type": "number", "exclusiveMinimum": 0, "default": 1}
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["metric", "operator", "value"],
+        "properties": {
+          "metric": {"type": "string", "minLength": 1},
+          "operator": {"enum": ["lt", "lte", "eq", "gte", "gt"]},
+          "value": {"type": "number"}, "window_s": {"type": "number", "exclusiveMinimum": 0},
+          "required": {"type": "boolean", "default": true}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,62}$"},
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "roles", "resources", "images"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["ue", "leo", "geo", "ground", "gateway", "data_network"]},
+        "roles": {"type": "array", "uniqueItems": true, "items": {"enum": ["ue", "gnb", "amf", "smf", "upf", "nrf", "udsf", "sncmf", "gateway", "data_network", "router"]}},
+        "resources": {
+          "type": "object", "additionalProperties": false, "required": ["cpus", "memory_mb"],
+          "properties": {"cpus": {"type": "number", "exclusiveMinimum": 0}, "memory_mb": {"type": "integer", "minimum": 16}}
+        },
+        "images": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "trajectory": {"$ref": "#/$defs/id"}, "position": {"$ref": "#/$defs/position"}
+      }
+    },
+    "position": {
+      "type": "object", "additionalProperties": false, "required": ["lat", "lon", "alt_km"],
+      "properties": {
+        "lat": {"type": "number", "minimum": -90, "maximum": 90},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180},
+        "alt_km": {"type": "number", "minimum": 0}
+      }
+    },
+    "link": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "endpoints", "delay_ms", "bandwidth_mbps", "loss_pct", "state"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "endpoints": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/id"}},
+        "delay_ms": {"type": "number", "minimum": 0},
+        "bandwidth_mbps": {"type": "number", "exclusiveMinimum": 0},
+        "loss_pct": {"type": "number", "minimum": 0, "maximum": 100},
+        "state": {"enum": ["up", "down"]}, "trajectory_driven": {"type": "boolean", "default": false}
+      }
+    },
+    "trajectory": {
+      "type": "object", "additionalProperties": false, "required": ["id", "format", "source"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "format": {"enum": ["tle", "stk_csv"]},
+        "source": {"type": "string", "minLength": 1}, "object_name": {"type": "string"},
+        "time_column": {"type": "string"}, "coordinate_system": {"enum": ["wgs84", "teme", "ecef"]}
+      }
+    },
+    "workload": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "ue", "protocol", "target", "start_s", "duration_s"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "ue": {"$ref": "#/$defs/id"},
+        "protocol": {"enum": ["icmp", "udp", "tcp", "http"]}, "target": {"type": "string", "minLength": 1},
+        "start_s": {"type": "number", "minimum": 0}, "duration_s": {"type": "number", "exclusiveMinimum": 0},
+        "bitrate_mbps": {"type": "number", "exclusiveMinimum": 0}, "interval_ms": {"type": "number", "exclusiveMinimum": 0},
+        "payload_bytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "event": {
+      "type": "object", "additionalProperties": false, "required": ["at_s", "action", "target"],
+      "properties": {
+        "at_s": {"type": "number", "minimum": 0},
+        "action": {"enum": ["start", "stop", "fail", "recover", "migrate_nf", "user_move", "link_set"]},
+        "target": {"type": "string", "minLength": 1}, "params": {"type": "object", "default": {}}
+      }
+    }
+  }
+}

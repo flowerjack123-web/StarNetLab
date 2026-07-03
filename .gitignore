@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+generated/*
+!generated/README.md
+references/*.pdf
+.env
+*.key
+*.pem

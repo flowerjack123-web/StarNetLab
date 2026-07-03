@@ -1,0 +1,30 @@
+schema_version: 1
+metadata:
+  name: minimal-4node
+  description: Fast deterministic compiler and link-state regression scenario.
+seed: 7
+clock: {duration_s: 10, tick_s: 1, realtime_factor: 1}
+nodes:
+  - {id: ue1, kind: ue, roles: [ue], resources: {cpus: 0.25, memory_mb: 128}, images: {node: "starnet-node:0.2.0"}}
+  - {id: leo1, kind: leo, roles: [gnb, router], resources: {cpus: 1, memory_mb: 512}, images: {node: "starnet-node:0.2.0"}}
+  - {id: core1, kind: ground, roles: [amf, smf, upf, router], resources: {cpus: 2, memory_mb: 2048}, images: {node: "starnet-node:0.2.0"}}
+  - {id: dn1, kind: data_network, roles: [data_network], resources: {cpus: 0.25, memory_mb: 128}, images: {node: "starnet-node:0.2.0"}}
+links:
+  - {id: access, endpoints: [ue1, leo1], delay_ms: 8, bandwidth_mbps: 50, loss_pct: 0.1, state: up}
+  - {id: backhaul, endpoints: [leo1, core1], delay_ms: 15, bandwidth_mbps: 100, loss_pct: 0, state: up}
+  - {id: n6, endpoints: [core1, dn1], delay_ms: 1, bandwidth_mbps: 1000, loss_pct: 0, state: up}
+workloads:
+  - {id: ping, ue: ue1, protocol: icmp, target: dn1, start_s: 1, duration_s: 8, interval_ms: 100}
+deployment: {policy: ground-only, stable_upf: true, placements: {upf: core1}}
+timeline:
+  - {at_s: 3, action: link_set, target: access, params: {delay_ms: 12, loss_pct: 1}}
+  - {at_s: 5, action: fail, target: leo1, params: {reason: test}}
+  - {at_s: 7, action: recover, target: leo1, params: {}}
+metrics:
+  enabled: [success_rate, rtt_ms, byte_hops, route_convergence_time, recovery_time]
+  prometheus: true
+  sample_interval_s: 1
+assertions:
+  - {metric: success_rate, operator: gte, value: 0.6}
+  - {metric: rtt_change_ms, operator: gte, value: 5}
+  - {metric: recovery_time, operator: lte, value: 2}

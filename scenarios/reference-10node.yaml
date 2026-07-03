@@ -1,0 +1,110 @@
+schema_version: 1
+metadata:
+  name: reference-stign-10
+  description: Two UEs, four LEOs, GEO control, ground core, gateway, and data network.
+  labels:
+    purpose: reference
+    upf_policy: stable-anchor
+seed: 20260701
+clock:
+  start_time: "2026-07-01T08:00:00Z"
+  duration_s: 120
+  tick_s: 1
+  realtime_factor: 1
+nodes:
+  - id: ue1
+    kind: ue
+    roles: [ue]
+    resources: {cpus: 0.5, memory_mb: 256}
+    images: {node: "alpine:3.21.3"}
+    position: {lat: 39.9042, lon: 116.4074, alt_km: 0}
+  - id: ue2
+    kind: ue
+    roles: [ue]
+    resources: {cpus: 0.5, memory_mb: 256}
+    images: {node: "alpine:3.21.3"}
+    position: {lat: 31.2304, lon: 121.4737, alt_km: 0}
+  - id: leo1
+    kind: leo
+    roles: [gnb, amf, router]
+    resources: {cpus: 2, memory_mb: 2048}
+    images: {node: "alpine:3.21.3", amf: "open5gs-controlled:2.8.0"}
+    trajectory: leo-orbits
+  - id: leo2
+    kind: leo
+    roles: [gnb, smf, router]
+    resources: {cpus: 2, memory_mb: 2048}
+    images: {node: "alpine:3.21.3", smf: "open5gs-controlled:2.8.0"}
+    trajectory: leo-orbits
+  - id: leo3
+    kind: leo
+    roles: [gnb, amf, router]
+    resources: {cpus: 2, memory_mb: 2048}
+    images: {node: "alpine:3.21.3", amf: "open5gs-controlled:2.8.0"}
+    trajectory: leo-orbits
+  - id: leo4
+    kind: leo
+    roles: [gnb, smf, router]
+    resources: {cpus: 2, memory_mb: 2048}
+    images: {node: "alpine:3.21.3", smf: "open5gs-controlled:2.8.0"}
+    trajectory: leo-orbits
+  - id: geo1
+    kind: geo
+    roles: [sncmf, udsf, nrf, router]
+    resources: {cpus: 2, memory_mb: 4096}
+    images: {node: "alpine:3.21.3", udsf: "quay.io/coreos/etcd:v3.5.21"}
+  - id: core1
+    kind: ground
+    roles: [amf, smf, upf, nrf, router]
+    resources: {cpus: 4, memory_mb: 8192}
+    images: {node: "alpine:3.21.3", core: "open5gs-controlled:2.8.0"}
+  - id: gw1
+    kind: gateway
+    roles: [gateway, router]
+    resources: {cpus: 1, memory_mb: 1024}
+    images: {node: "alpine:3.21.3"}
+  - id: dn1
+    kind: data_network
+    roles: [data_network]
+    resources: {cpus: 1, memory_mb: 512}
+    images: {node: "alpine:3.21.3"}
+links:
+  - {id: ue1-leo1, endpoints: [ue1, leo1], delay_ms: 8, bandwidth_mbps: 50, loss_pct: 0.1, state: up, trajectory_driven: true}
+  - {id: ue2-leo2, endpoints: [ue2, leo2], delay_ms: 8, bandwidth_mbps: 50, loss_pct: 0.1, state: up, trajectory_driven: true}
+  - {id: leo1-leo2, endpoints: [leo1, leo2], delay_ms: 5, bandwidth_mbps: 1000, loss_pct: 0.01, state: up}
+  - {id: leo2-leo3, endpoints: [leo2, leo3], delay_ms: 5, bandwidth_mbps: 1000, loss_pct: 0.01, state: up}
+  - {id: leo3-leo4, endpoints: [leo3, leo4], delay_ms: 5, bandwidth_mbps: 1000, loss_pct: 0.01, state: up}
+  - {id: leo4-leo1, endpoints: [leo4, leo1], delay_ms: 5, bandwidth_mbps: 1000, loss_pct: 0.01, state: up}
+  - {id: leo1-geo1, endpoints: [leo1, geo1], delay_ms: 120, bandwidth_mbps: 100, loss_pct: 0.05, state: up}
+  - {id: leo3-geo1, endpoints: [leo3, geo1], delay_ms: 120, bandwidth_mbps: 100, loss_pct: 0.05, state: up}
+  - {id: leo2-gw1, endpoints: [leo2, gw1], delay_ms: 15, bandwidth_mbps: 500, loss_pct: 0.02, state: up}
+  - {id: gw1-core1, endpoints: [gw1, core1], delay_ms: 3, bandwidth_mbps: 1000, loss_pct: 0, state: up}
+  - {id: core1-dn1, endpoints: [core1, dn1], delay_ms: 1, bandwidth_mbps: 1000, loss_pct: 0, state: up}
+trajectories:
+  - id: leo-orbits
+    format: stk_csv
+    source: inputs/leo-orbits.csv
+    time_column: time
+    coordinate_system: wgs84
+workloads:
+  - {id: ue1-ping, ue: ue1, protocol: icmp, target: dn1, start_s: 5, duration_s: 100, interval_ms: 100}
+  - {id: ue2-udp, ue: ue2, protocol: udp, target: dn1, start_s: 10, duration_s: 90, bitrate_mbps: 5}
+deployment:
+  policy: performance-sensitive
+  stable_upf: true
+  placements: {upf: core1, udsf: geo1, sncmf: geo1}
+timeline:
+  - {at_s: 20, action: link_set, target: ue1-leo1, params: {delay_ms: 14, loss_pct: 0.5}}
+  - {at_s: 30, action: user_move, target: ue1, params: {position: {lat: 40.1, lon: 116.8, alt_km: 0}}}
+  - {at_s: 40, action: link_set, target: ue1-leo1, params: {state: down}}
+  - {at_s: 45, action: link_set, target: ue1-leo1, params: {state: up, delay_ms: 9}}
+  - {at_s: 60, action: migrate_nf, target: leo1:amf, params: {destination: leo3, revision: latest}}
+  - {at_s: 80, action: fail, target: leo2, params: {reason: injected}}
+  - {at_s: 90, action: recover, target: leo2, params: {}}
+metrics:
+  enabled: [handover_latency, service_request_latency, session_establishment_latency, success_rate, byte_hops, state_fetch_time, migration_recovery_time]
+  prometheus: true
+  sample_interval_s: 1
+assertions:
+  - {metric: success_rate, operator: gte, value: 0.95, window_s: 60}
+  - {metric: migration_recovery_time, operator: lte, value: 2.0}

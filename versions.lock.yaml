@@ -1,0 +1,25 @@
+schema_version: 1
+platform:
+  ubuntu: "24.04"
+  python: "3.12"
+  docker_engine: "28.2.2"
+  docker_compose: "2.36.2"
+  containerlab: "0.68.0"
+network_functions:
+  open5gs: "2.8.0"
+  ocudu: "26.04"
+  ueransim: "3.3.0"
+  etcd: "3.5.21"
+images:
+  logical_node: "alpine:3.21.3"
+  runtime_node: "starnet-node:0.2.0"
+  tested_runtime_node_image_id: "sha256:95f1538e28ab76546ddf991a00402cf3bda92a0d72cafeca65e7fc5ecb6fe563"
+  runtime_node_base: "alpine:3.21.3@sha256:a8560b36e8b8210634f77d9f7f9efd7ffa463e380b75e2e74aff4511df3ef88c"
+  runtime_node_packages:
+    iproute2: "6.11.0-r0"
+    iputils: "20240905-r0"
+  etcd: "quay.io/coreos/etcd:v3.5.21"
+notes:
+  - "Python direct and transitive versions are pinned in requirements.lock; generate a hash-locked wheelhouse on the target architecture before release."
+  - "Replace image tags with registry digests after the controlled Open5GS/OCUDU builds exist."
+  - "UPF remains a stable anchor in v1; active TEID-preserving UPF migration is out of scope."

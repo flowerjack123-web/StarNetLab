@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "starnet-controller"
+version = "0.2.0"
+description = "Deterministic controller for a satellite-terrestrial 5G experiment platform"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.115.12",
+  "jsonschema==4.24.0",
+  "pydantic==2.11.5",
+  "PyYAML==6.0.2",
+  "typer==0.16.0",
+  "uvicorn[standard]==0.34.3",
+]
+
+[project.optional-dependencies]
+test = [
+  "httpx==0.28.1",
+  "pytest==8.4.0",
+]
+
+[project.scripts]
+starnet = "starnet.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/starnet"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["src"]
